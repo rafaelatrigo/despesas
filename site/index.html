@@ -124,6 +124,8 @@ td.ind{padding-left:26px;color:var(--text-2)}
 .xpop input[type=checkbox]{accent-color:var(--brand);margin-top:2px}
 .xpop .rod{display:flex;gap:6px}
 .xpop .rod button.ok{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.lancbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.lancbar .search{margin:0}
+.btnx{border:1px solid var(--brand);background:var(--brand);color:#fff;border-radius:8px;padding:8px 14px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}.btnx:hover{filter:brightness(1.12)}.btnx:disabled{opacity:.5;cursor:default}
 .limpar{border:0;background:none;color:var(--brand);text-decoration:underline;cursor:pointer;font:inherit;font-size:12px;padding:0;margin-left:10px}
 .search{width:100%;max-width:320px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;margin-bottom:10px}
 .foot{color:var(--muted);font-size:12px;margin-top:8px}
@@ -197,7 +199,7 @@ details.fbox>summary{display:none}
     <section class="card" id="lancCard">
       <h2>Lançamentos</h2>
       <p class="sub">Títulos da BASE TEMPLATE (Considera = S). Realizado = conciliado S; Programado = conciliado N (ainda não confirmado no banco), fora do realizado. Abre no <b>mês vigente</b>; troque o mês no filtro <b>Mês</b> ou clicando numa barra do gráfico. Use o ▼ de cada coluna para filtrar: o gráfico acompanha.</p>
-      <input class="search" id="q" type="search" placeholder="Buscar credor, conta ou título" aria-label="Buscar lançamentos">
+      <div class="lancbar"><input class="search" id="q" type="search" placeholder="Buscar credor, conta ou título" aria-label="Buscar lançamentos"><button type="button" class="btnx" id="exportar" title="Baixa em Excel os lançamentos da tabela, com os filtros aplicados">⤓ Exportar Excel</button></div>
       <div class="scroll"><table id="lanc"></table></div>
       <p class="foot"><span id="lancFoot"></span><button class="limpar hidden" id="limparLanc" type="button">Limpar filtros (volta ao mês vigente)</button></p>
     </section>
@@ -553,6 +555,7 @@ function renderLanc(){
   L.sort((x,y)=>{const a=kf(x),b=kf(y);return (a<b?-1:a>b?1:0)*XF.sort.dir;});
   const cls={"Conciliado":"c","Programado":"p"};
   const seta=c=>XF.sort.k===c.k?(XF.sort.dir>0?" ↑":" ↓"):"";
+  LANC_ATUAL=L; $("exportar").disabled=!L.length;
   const mostra=L.slice(0,MAX_LINHAS);
   $("lanc").innerHTML=`<thead><tr>${COLS.map(c=>`<th class="${c.num?"":"l"}"><span class="thf">${c.n}${seta(c)}<button type="button" class="fbt ${ativoCol(c)?"on":""}" data-k="${c.k}" aria-label="Filtrar ${c.n}" title="Filtrar e ordenar">${ativoCol(c)?"▼•":"▼"}</button></span></th>`).join("")}</tr></thead><tbody>`+
     (mostra.length?mostra.map(l=>`<tr><td class="l">${fmtD(l.data)}</td><td class="l">${esc(l.empreendimento)}</td><td class="l">${esc(l.grupo)}</td><td class="l">${esc(l.credor)}</td><td class="l">${esc(l.conta)}</td><td class="l">${esc(l.titulo)}</td><td>${fmtR(l.valor)}</td><td class="l"><span class="badge ${cls[l.situacao]||""}">${esc(l.situacao)}</span></td></tr>`).join("")
@@ -564,6 +567,61 @@ function renderLanc(){
   $("lancFoot").textContent=`${L.length.toLocaleString("pt-BR")} de ${B.length.toLocaleString("pt-BR")} lançamentos${mesesTxt} · realizado ${fmtR(real)}${prog?` · programado ${fmtR(prog)}`:""}`;
   $("limparLanc").classList.toggle("hidden",!(detalhe()||!noPadrao()));
 }
+/* ---------- exportar para Excel (.xlsx gerado no próprio navegador, sem biblioteca externa) ---------- */
+let LANC_ATUAL=[];
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC_T[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};
+function zipar(arquivos){ /* zip sem compressão (stored) */
+  const enc=new TextEncoder(), partes=[], central=[]; let off=0;
+  const u16=v=>[v&255,(v>>>8)&255], u32=v=>[v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255];
+  for(const [nome,txt] of arquivos){ const nb=enc.encode(nome), db=enc.encode(txt), c=crc32(db);
+    const loc=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(db.length),...u32(db.length),...u16(nb.length),...u16(0)]);
+    partes.push(loc,nb,db);
+    central.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(db.length),...u32(db.length),...u16(nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nb);
+    off+=loc.length+nb.length+db.length; }
+  const tamC=central.reduce((a,x)=>a+x.length,0);
+  const fim=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(arquivos.length),...u16(arquivos.length),...u32(tamC),...u32(off),...u16(0)]);
+  return new Blob([...partes,...central,fim],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+const xesc=v=>String(v??"").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const colL=i=>String.fromCharCode(65+i);
+function planilha(linhas,larguras,filtro){ /* linhas: [[{v,t:'s'|'n'|'d',s}]] */
+  const rows=linhas.map((r,ri)=>`<row r="${ri+1}">`+r.map((c,ci)=>{ const ref=colL(ci)+(ri+1), st=c.s?` s="${c.s}"`:"";
+    if(c.v===null||c.v===undefined||c.v==="") return `<c r="${ref}"${st}/>`;
+    if(c.t==="n") return `<c r="${ref}"${st}><v>${+c.v}</v></c>`;
+    if(c.t==="d"){ const [y,m,d]=c.v.slice(0,10).split("-").map(Number); return `<c r="${ref}"${st}><v>${(Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/864e5}</v></c>`; }
+    return `<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xesc(c.v)}</t></is></c>`; }).join("")+`</row>`).join("");
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0">${filtro?'<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>':""}</sheetView></sheetViews><cols>${larguras.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${rows}</sheetData>${filtro?`<autoFilter ref="${filtro}"/>`:""}</worksheet>`;
+}
+function exportarExcel(){
+  const L=LANC_ATUAL; if(!L.length) return;
+  const H=c=>({v:c,t:"s",s:3});
+  const cab=["Data caixa",UN(),"Despesa","Credor","Conta","Título","Valor (R$)","Situação"].map(H);
+  const dados=L.map(l=>[{v:l.data,t:"d",s:1},{v:l.empreendimento},{v:l.grupo},{v:l.credor},{v:l.conta},{v:l.titulo},{v:l.valor,t:"n",s:2},{v:l.situacao}]);
+  const real=L.filter(l=>l.situacao!=="Programado").reduce((a,l)=>a+l.valor,0), prog=L.filter(l=>l.situacao==="Programado").reduce((a,l)=>a+l.valor,0);
+  const s1=planilha([cab,...dados],[12,26,24,44,30,12,16,14],`A1:H${L.length+1}`);
+  const meses=XF.meses?[...XF.meses].sort().map(mesNome).join(", "):"Todos do período";
+  const col=Object.entries(XF.sel||{}).filter(([k,v])=>v&&v.size).map(([k,v])=>`${(COLS.find(c=>c.k===k)||{n:k}).n}: ${[...v].join(", ")}`).join(" | ");
+  const info=[["Acompanhamento de despesas · Grupo Carozzo",""],["Exportado em",new Date().toLocaleString("pt-BR")],
+    [UNS(),st.emps.join(", ")],["Despesas",st.grps.length===D.grupos.length?"Todas":st.grps.join(", ")],["Mês(es)",meses],
+    ["Busca",$("q").value||"—"],["Filtros de coluna",col||"—"],["Valor entre",(XF.min!=null||XF.max!=null)?`${XF.min??"—"} e ${XF.max??"—"}`:"—"],
+    ["Lançamentos",L.length],["Realizado (conciliado S)",real],["Programado (conciliado N)",prog],
+    ["Realizado até",fmtD(D.corte)],["Fonte",`${D.fontes.realizado} (aba Realizado, Considera = S)`]]
+    .map(([a,b],i)=>[{v:a,t:"s",s:i===0?3:0},typeof b==="number"?{v:b,t:"n",s:i>=9?2:0}:{v:b,t:"s"}]);
+  const s2=planilha(info,[30,90],null);
+  const estilos=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="#,##0.00"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF04452F"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const arquivos=[
+    ["[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+    ["_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ["xl/workbook.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Lançamentos" sheetId="1" r:id="rId1"/><sheet name="Filtros" sheetId="2" r:id="rId2"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'Lançamentos'!$A$1:$H$${L.length+1}</definedName></definedNames></workbook>`],
+    ["xl/_rels/workbook.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ["xl/styles.xml",estilos],["xl/worksheets/sheet1.xml",s1],["xl/worksheets/sheet2.xml",s2]];
+  const blob=zipar(arquivos), a=document.createElement("a"), hoje=new Date();
+  const sufixo=XF.meses&&XF.meses.size===1?[...XF.meses][0]:"filtro";
+  a.href=URL.createObjectURL(blob); a.download=`lancamentos_${sufixo}_${hoje.toISOString().slice(0,10)}.xlsx`;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1500);
+}
+$("exportar").onclick=exportarExcel;
 $("limparLanc").onclick=()=>{XF.sel={};XF.min=XF.max=null;fecharFiltro();setMes(null);};
 let POP=null;
 function fecharFiltro(){ if(POP){POP.remove();POP=null;} }
