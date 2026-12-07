@@ -91,7 +91,11 @@ if "--se-mudou" in sys.argv:
     _ps = cfg.get("previsto_sistema") or {}
     try: f3 = candidatos(_ps["pasta"], _ps["padrao"])[0] if _ps.get("meses") else None
     except SystemExit: f3 = None
+    _cl = cfg.get("lancados") or {}
+    try: f4 = candidatos(_cl["pasta"], _cl.get("padrao", "TITULOS LANCADOS *.xlsx"))[0] if _cl.get("pasta") else None
+    except SystemExit: f4 = None
     assin = hashlib.sha256(json.dumps([f1.name, f1.stat().st_mtime, f2.name, f2.stat().st_mtime, sexta.isoformat(), hoje.isoformat(),
+                                       f4.name if f4 else None, f4.stat().st_mtime if f4 else None,
                                        f3.name if f3 else None, f3.stat().st_mtime if f3 else None,
                                        arq_cfg.read_text(encoding="utf-8-sig")]).encode()).hexdigest()
     if assinatura_arq.exists() and assinatura_arq.read_text().strip() == assin:
@@ -314,11 +318,13 @@ def lancar(r, valor, sufixo_conta=""):
         lanc.append({"data": d.isoformat(), "empreendimento": en, "grupo": grupos[g], "credor": txt(r[cR]),
                      "conta": txt(r[cX]) + sufixo_conta, "titulo": f"{txt(r[cO])}/{txt(r[cP])}".strip("/"),
                      "valor": round(-valor, 2), "situacao": situ})
+chaves_budget = set()   # empresa + título + parcela que já estão na aba Realizado (qualquer situação)
 lanc = []; n_lidas = 0; maxc = max(cI, cL, cAG, cAJ, cAP, cAM, cH, cR, cX, cO, cP, cRed or 0)
 for r in rows:
     n_lidas += 1
     if len(r) <= maxc: r = tuple(r) + (None,) * (maxc + 1 - len(r))
     e = txt(r[cL])
+    chaves_budget.add((e, re.sub(r"\.0$", "", txt(r[cO])), re.sub(r"\.0$", "", txt(r[cP]))))
     if realoc:
         _t = re.sub(r"\.0$", "", txt(r[cO]))
         if (e, _t) in realoc:
@@ -340,6 +346,37 @@ for (e, tit, parc), linhas in pend.items():
 wb.close()
 print(f"  {n_lidas} linhas lidas")
 
+# ---------- títulos LANÇADOS no Sienge (contas a pagar em aberto) ----------
+# Arquivo "TITULOS LANCADOS AAAA-MM-DD.xlsx" mais recente da pasta config.json > "lancados" (gerado por scripts/lancados.py).
+# Entram como situação "Lançado" (ou "Lançado · autorizado"), pela data de vencimento, e ficam fora do realizado.
+# Título que já está na aba Realizado da BASE TEMPLATE (mesma empresa + título + parcela) não entra, para não contar duas vezes.
+CLz = cfg.get("lancados") or {}
+f_lanc = None
+if CLz.get("pasta"):
+    try: f_lanc = candidatos(CLz["pasta"], CLz.get("padrao", "TITULOS LANCADOS *.xlsx"))[0]
+    except SystemExit: f_lanc = None
+n_lz = 0
+if f_lanc:
+    wl = openpyxl.load_workbook(f_lanc, read_only=True, data_only=True)
+    itl = wl["Lancados"].iter_rows(values_only=True); jl = {txt(h): i for i, h in enumerate(next(itl))}
+    for r in itl:
+        e0, tit, parc = txt(r[jl["EMPRESA"]]), re.sub(r"\.0$", "", txt(r[jl["TITULO"]])), re.sub(r"\.0$", "", txt(r[jl["PARCELA"]]))
+        if (e0, tit, parc) in chaves_budget: continue
+        e = realoc.get((e0, tit), e0) if realoc else e0
+        d = como_data(r[jl["VENCIMENTO"]])
+        if not d or d.year not in anos: continue
+        tipo, g, conta = txt(r[jl["TIPO FINANCEIRO"]]), gkey(r[jl["GRUPO FECHAMENTO"]]), txt(r[jl["CONTA DO PLANO FINANCEIRO"]])
+        situ = "Lançado · autorizado" if txt(r[jl.get("AUTORIZADO", 0)]) == "S" and "AUTORIZADO" in jl else "Lançado"
+        item = {"data": d.isoformat(), "credor": txt(r[jl["CREDOR"]]), "conta": conta, "titulo": f"{tit}/{parc}",
+                "valor": round(num(r[jl["VALOR"]]), 2), "situacao": situ}
+        if e in emp2_sienge:
+            c2 = cat_empresa(g, conta, tipo)
+            if c2: lanc2.append(dict(item, empreendimento=emp2_sienge[e], grupo=c2)); n_lz += 1
+        elif e in emp_sienge and tipo == "Operacional" and g in grupos:
+            lanc.append(dict(item, empreendimento=emp_sienge[e], grupo=grupos[g])); n_lz += 1
+    wl.close()
+    print(f"  Lançados <- {f_lanc.name}: {n_lz} linhas no painel")
+
 # ---------- séries ----------
 meses = sorted(set(mes_cols) | meses_anuais)     # meses da Base + anos fechados das colunas anuais do DFC
 if corte is None: corte = sexta
@@ -357,7 +394,7 @@ base = {"gerado_em": datetime.datetime.now().isoformat(timespec="minutes"),
         "data_atualizacao": hoje.isoformat(), "corte": corte.isoformat(), "mes_atual": mes_corte,
         "mes_inicio_filtro": cfg.get("mes_inicio_filtro"),
         "anos_filtro": [str(a) for a in sorted(anos)],          # anos do filtro Período (config.json > "anos")   # filtro "Mês" do painel começa aqui (config.json)
-        "fontes": {"previsto": f_fluxo.name, "previsto_abas": abas_dfc, "realizado": f_budget.name,
+        "fontes": {"previsto": f_fluxo.name, "previsto_abas": abas_dfc, "realizado": f_budget.name, "lancados": f_lanc.name if f_lanc else None,
                    "previsto_sistema": f_prev.name if f_prev else None, "meses_sistema": meses_sist},
         "empreendimentos": list(emp_fluxo.values()), "grupos": nomes_todos,
         "serie": serie, "lancamentos": sorted(lanc, key=lambda x: x["data"], reverse=True)}

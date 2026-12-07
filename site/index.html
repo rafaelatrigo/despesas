@@ -66,13 +66,13 @@ aside h3{margin:0 0 8px;font-size:11px;letter-spacing:.06em;text-transform:upper
 .fbtn.todos{font-weight:600}
 .sw{width:12px;height:12px;border-radius:3px;display:inline-block;flex:none;border:1px solid rgba(0,0,0,.12)}
 .perfil{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:var(--brand-2);color:var(--brand);font-weight:600;margin-bottom:12px}
-.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
 .tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:9px 11px;min-width:0}
 .tile .k{font-size:11px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile .v{font-size:clamp(15px,1.35vw,19px);font-weight:650;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tile .v small{font-size:11px;font-weight:500;color:var(--muted);margin-left:3px}
 .tile .s{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (max-width:1180px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1180px){.tiles{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}}
 @media (max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .alerta{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:1px 7px;font-weight:600}
 .alerta.warn{background:#fbf0d4;color:#7a5200}
@@ -106,7 +106,7 @@ td.ind{padding-left:26px;color:var(--text-2)}
 .scroll{overflow:auto;max-height:540px;border:1px solid var(--line);border-radius:8px}
 .badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--surface-2);color:var(--text)}
 .badge::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--muted)}
-.badge.c::before{background:var(--good)} .badge.n::before{background:var(--warn)} .badge.p::before{background:var(--brand)}
+.badge.l::before{background:var(--sx)} .badge.la::before{background:var(--cobre)} .badge.c::before{background:var(--good)} .badge.n::before{background:var(--warn)} .badge.p::before{background:var(--brand)}
 .neg{color:var(--crit);font-weight:600}
 .neg::before{content:"▼ ";font-size:10px}
 .thf{display:inline-flex;align-items:center;gap:6px}
@@ -198,7 +198,7 @@ details.fbox>summary{display:none}
     </section>
     <section class="card" id="lancCard">
       <h2>Lançamentos</h2>
-      <p class="sub">Títulos da BASE TEMPLATE (Considera = S). Realizado = conciliado S; Programado = conciliado N (ainda não confirmado no banco), fora do realizado. Abre no <b>mês vigente</b>; troque o mês no filtro <b>Mês</b> ou clicando numa barra do gráfico. Use o ▼ de cada coluna para filtrar: o gráfico acompanha.</p>
+      <p class="sub">Títulos da BASE TEMPLATE (Considera = S). Realizado = conciliado S; Programado = conciliado N (ainda não confirmado no banco); Lançado = título em aberto no Sienge, ainda não programado (pelo vencimento). Programado e Lançado ficam fora do realizado. Abre no <b>mês vigente</b>; troque o mês no filtro <b>Mês</b> ou clicando numa barra do gráfico. Use o ▼ de cada coluna para filtrar: o gráfico acompanha.</p>
       <div class="lancbar"><input class="search" id="q" type="search" placeholder="Buscar credor, conta ou título" aria-label="Buscar lançamentos"><button type="button" class="btnx" id="exportar" title="Baixa em Excel os lançamentos da tabela, com os filtros aplicados">⤓ Exportar Excel</button></div>
       <div class="scroll"><table id="lanc"></table></div>
       <p class="foot"><span id="lancFoot"></span><button class="limpar hidden" id="limparLanc" type="button">Limpar filtros (volta ao mês vigente)</button></p>
@@ -359,7 +359,7 @@ function init(){
   lista("fEmp","emps",D.empreendimentos,"Todos");
   lista("fGrp","grps",D.grupos,"Todas",cor);
   if(window.matchMedia("(max-width:900px)").matches) $("fbox").open=false;
-  $("fontes").textContent=`Previsto: ${D.fontes.previsto} (${D.fontes.previsto_abas&&D.fontes.previsto_abas.length?"abas "+D.fontes.previsto_abas.join(", "):"aba Base"})${D.fontes.previsto_sistema?`; ${(D.fontes.meses_sistema||[]).map(mesNome).join(" e ")} pelo previsto do sistema (${D.fontes.previsto_sistema})`:""}. Realizado: ${D.fontes.realizado} (aba Realizado, Considera = S, conciliado S, por data caixa; conciliado N aparece como programado). Dados criptografados; gerados em ${fmtD(D.gerado_em)} ${D.gerado_em.slice(11,16)}.`;
+  $("fontes").textContent=`Previsto: ${D.fontes.previsto} (${D.fontes.previsto_abas&&D.fontes.previsto_abas.length?"abas "+D.fontes.previsto_abas.join(", "):"aba Base"})${D.fontes.previsto_sistema?`; ${(D.fontes.meses_sistema||[]).map(mesNome).join(" e ")} pelo previsto do sistema (${D.fontes.previsto_sistema})`:""}. Realizado: ${D.fontes.realizado} (aba Realizado, Considera = S, conciliado S, por data caixa; conciliado N aparece como programado).${D.fontes.lancados?` Lançados: ${D.fontes.lancados} (Sienge, contas a pagar em aberto, pelo vencimento).`:""} Dados criptografados; gerados em ${fmtD(D.gerado_em)} ${D.gerado_em.slice(11,16)}.`;
   if(D.dre) $("tiles").after($("dreCard"));   /* acesso completo: DRE logo abaixo dos quadros */
   MSEL=null; XF.meses=mesPadrao();
   if(TOQUE) $("dica").textContent="Toque para filtrar. Toque em mais de um para combinar.";
@@ -385,6 +385,8 @@ function renderTiles(){
   const ano=soma(s=>noPer(s.mes)&&s.status!=="previsto","realizado"), per=rotPer();
   const pProx=prox?soma(s=>s.mes===prox,"previsto"):0, prevAno=soma(s=>noPer(s.mes),"previsto");
   const prog=D.lancamentos.filter(l=>l.situacao==="Programado"&&okE(l.empreendimento)&&okG(l.grupo));
+  const lz=D.lancamentos.filter(l=>l.situacao.startsWith("Lançado")&&okE(l.empreendimento)&&okG(l.grupo)&&l.data.slice(0,7)===m);
+  const lzMes=lz.reduce((a,l)=>a+l.valor,0), lzAut=lz.filter(l=>l.situacao!=="Lançado").reduce((a,l)=>a+l.valor,0);
   const progMes=prog.filter(l=>l.data.slice(0,7)===m).reduce((a,l)=>a+l.valor,0), progTot=prog.reduce((a,l)=>a+l.valor,0);
 const mc=x=>{const[yy,mm]=x.split("-");return MESES[+mm-1]+"/"+yy.slice(2)};
   const V=x=>`${fmtMil(x)}<small>R$ mil</small>`, nProg=prog.filter(l=>l.data.slice(0,7)===m).length;
@@ -395,6 +397,7 @@ const mc=x=>{const[yy,mm]=x.split("-");return MESES[+mm-1]+"/"+yy.slice(2)};
      <div class="meter" aria-hidden="true"><i style="width:${Math.min(100,(pct||0)*100)}%"></i></div></div>
    <div class="tile" title="Previsto − realizado no mês"><div class="k">${saldo<0?"Acima do previsto":"Saldo a realizar"}</div><div class="v ${saldo<0?"neg":""}">${V(Math.abs(saldo))}</div><div class="s">previsto − realizado</div></div>
    <div class="tile" title="Títulos não conciliados (N) com data caixa no mês${progTot!==progMes?` · total com os outros meses: R$ ${fmtMil(progTot)} mil`:""}"><div class="k">Programado (não conciliado)</div><div class="v">${V(progMes)}</div><div class="s">${nProg} títulos no mês</div></div>
+   ${D.fontes&&D.fontes.lancados?`<div class="tile" title="Títulos lançados no Sienge e ainda não programados, com vencimento em ${mesNome(m)} (relatório de Contas a Pagar, foto de ${D.fontes.lancados.replace(/\D+/g," ").trim().split(" ").slice(-3).reverse().join("/")}) · fora do realizado"><div class="k">Lançado (em aprovação)</div><div class="v">${V(lzMes)}</div><div class="s">${lz.length} títulos${lzAut?` · ${fmtMil(lzAut)} mil autorizados`:""}</div></div>`:""}
    <div class="tile" title="Soma do previsto no fluxo de caixa de todos os meses do período marcado no filtro (${per})"><div class="k">Previsto ${per}</div><div class="v">${V(prevAno)}</div><div class="s">fluxo de caixa · período inteiro</div></div>
    <div class="tile" title="Meses fechados + mês em andamento (até o corte) do período marcado no filtro (${per})"><div class="k">Realizado ${per}</div><div class="v">${V(ano)}</div><div class="s">${alertaAno(ano,prevAno)}</div></div>`;
 }
@@ -417,7 +420,7 @@ function renderChart(){
   const meses=[...new Set(D.serie.map(s=>s.mes))].filter(m=>st.anos.includes(m.slice(0,4))).sort();
   let rows;
   if(det){
-    const ag={}, pg={}; baseLanc().filter(l=>passa(l,"data")).forEach(l=>{const k=l.data.slice(0,7)+"|"+l.grupo, alvo=l.situacao==="Programado"?pg:ag; alvo[k]=(alvo[k]||0)+l.valor;});
+    const ag={}, pg={}; baseLanc().filter(l=>passa(l,"data")).forEach(l=>{const k=l.data.slice(0,7)+"|"+l.grupo, alvo=l.situacao==="Conciliado"?ag:pg; alvo[k]=(alvo[k]||0)+l.valor;});
     rows=meses.map(m=>{const st0=m<D.mes_atual?"fechado":(m===D.mes_atual?"em andamento":"futuro");
       const o={mes:m,status:st0,det:true,parts:gs.map(g=>({g,r:ag[m+"|"+g]||0,p:0,pr:pg[m+"|"+g]||0}))};
       o.real=o.parts.reduce((a,x)=>a+x.r,0); o.prog=o.parts.reduce((a,x)=>a+x.pr,0); o.prev=0; return o;});
@@ -516,7 +519,7 @@ function renderDRE(){
 
 /* ---------- lançamentos ---------- */
 /* ---------- lançamentos com filtro de coluna estilo Excel (ligado ao gráfico e ao MENU) ---------- */
-let COLS=[{k:"data",n:"Data caixa"},{k:"empreendimento",n:"Empreendimento",menu:"emps"},{k:"grupo",n:"Despesa",menu:"grps"},
+let COLS=[{k:"data",n:"Data caixa / venc."},{k:"empreendimento",n:"Empreendimento",menu:"emps"},{k:"grupo",n:"Despesa",menu:"grps"},
   {k:"credor",n:"Credor"},{k:"conta",n:"Conta"},{k:"titulo",n:"Título"},{k:"valor",n:"Valor",num:true},{k:"situacao",n:"Situação"}];
 const DETALHE=["credor","conta","titulo","situacao"];
 const XF={sel:{},min:null,max:null,meses:null,sort:{k:"data",dir:-1}};
@@ -553,7 +556,7 @@ function renderLanc(){
   const B=baseLanc(), L=B.filter(l=>passa(l,null));
   const c0=COLS.find(c=>c.k===XF.sort.k), kf=c0.num?(l=>l.valor):(l=>String(l[c0.k]??"").toLowerCase());
   L.sort((x,y)=>{const a=kf(x),b=kf(y);return (a<b?-1:a>b?1:0)*XF.sort.dir;});
-  const cls={"Conciliado":"c","Programado":"p"};
+  const cls={"Conciliado":"c","Programado":"p","Lançado":"l","Lançado · autorizado":"la"};
   const seta=c=>XF.sort.k===c.k?(XF.sort.dir>0?" ↑":" ↓"):"";
   LANC_ATUAL=L; $("exportar").disabled=!L.length;
   const mostra=L.slice(0,MAX_LINHAS);
@@ -562,9 +565,9 @@ function renderLanc(){
      :`<tr><td colspan="8" class="l">Nenhum lançamento para o filtro.</td></tr>`)+
     (L.length>MAX_LINHAS?`<tr><td colspan="8" class="l" style="color:var(--muted)">Mostrando ${MAX_LINHAS} de ${L.length.toLocaleString("pt-BR")} lançamentos. Filtre um mês (clique numa barra) ou uma coluna para ver os demais. Os totais do rodapé consideram todos.</td></tr>`:"")+`</tbody>`;
   $("lanc").querySelectorAll(".fbt").forEach(bt=>bt.onclick=ev=>{ev.stopPropagation(); abrirFiltro(bt);});
-  const real=L.filter(l=>l.situacao!=="Programado").reduce((a,l)=>a+l.valor,0), prog=L.filter(l=>l.situacao==="Programado").reduce((a,l)=>a+l.valor,0);
+  const real=L.filter(l=>l.situacao==="Conciliado").reduce((a,l)=>a+l.valor,0), prog=L.filter(l=>l.situacao==="Programado").reduce((a,l)=>a+l.valor,0), lanz=L.filter(l=>l.situacao.startsWith("Lançado")).reduce((a,l)=>a+l.valor,0);
   const mesesTxt=XF.meses?` · ${[...XF.meses].sort().map(mesNome).join(", ")}`:"";
-  $("lancFoot").textContent=`${L.length.toLocaleString("pt-BR")} de ${B.length.toLocaleString("pt-BR")} lançamentos${mesesTxt} · realizado ${fmtR(real)}${prog?` · programado ${fmtR(prog)}`:""}`;
+  $("lancFoot").textContent=`${L.length.toLocaleString("pt-BR")} de ${B.length.toLocaleString("pt-BR")} lançamentos${mesesTxt} · realizado ${fmtR(real)}${prog?` · programado ${fmtR(prog)}`:""}${lanz?` · lançado ${fmtR(lanz)}`:""}`;
   $("limparLanc").classList.toggle("hidden",!(detalhe()||!noPadrao()));
 }
 /* ---------- exportar para Excel (.xlsx gerado no próprio navegador, sem biblioteca externa) ---------- */
@@ -598,16 +601,17 @@ function exportarExcel(){
   const H=c=>({v:c,t:"s",s:3});
   const cab=["Data caixa",UN(),"Despesa","Credor","Conta","Título","Valor (R$)","Situação"].map(H);
   const dados=L.map(l=>[{v:l.data,t:"d",s:1},{v:l.empreendimento},{v:l.grupo},{v:l.credor},{v:l.conta},{v:l.titulo},{v:l.valor,t:"n",s:2},{v:l.situacao}]);
-  const real=L.filter(l=>l.situacao!=="Programado").reduce((a,l)=>a+l.valor,0), prog=L.filter(l=>l.situacao==="Programado").reduce((a,l)=>a+l.valor,0);
+  const real=L.filter(l=>l.situacao==="Conciliado").reduce((a,l)=>a+l.valor,0), prog=L.filter(l=>l.situacao==="Programado").reduce((a,l)=>a+l.valor,0), lanz=L.filter(l=>l.situacao.startsWith("Lançado")).reduce((a,l)=>a+l.valor,0);
   const s1=planilha([cab,...dados],[12,26,24,44,30,12,16,14],`A1:H${L.length+1}`);
   const meses=XF.meses?[...XF.meses].sort().map(mesNome).join(", "):"Todos do período";
   const col=Object.entries(XF.sel||{}).filter(([k,v])=>v&&v.size).map(([k,v])=>`${(COLS.find(c=>c.k===k)||{n:k}).n}: ${[...v].join(", ")}`).join(" | ");
   const info=[["Acompanhamento de despesas · Grupo Carozzo",""],["Exportado em",new Date().toLocaleString("pt-BR")],
     [UNS(),st.emps.join(", ")],["Despesas",st.grps.length===D.grupos.length?"Todas":st.grps.join(", ")],["Mês(es)",meses],
     ["Busca",$("q").value||"—"],["Filtros de coluna",col||"—"],["Valor entre",(XF.min!=null||XF.max!=null)?`${XF.min??"—"} e ${XF.max??"—"}`:"—"],
-    ["Lançamentos",L.length],["Realizado (conciliado S)",real],["Programado (conciliado N)",prog],
+    ["Lançamentos",L.length],["Realizado (conciliado S)",real],["Programado (conciliado N)",prog],["Lançado no Sienge (em aprovação)",lanz],
     ["Realizado até",fmtD(D.corte)],["Fonte",`${D.fontes.realizado} (aba Realizado, Considera = S)`]]
     .map(([a,b],i)=>[{v:a,t:"s",s:i===0?3:0},typeof b==="number"?{v:b,t:"n",s:i>=9?2:0}:{v:b,t:"s"}]);
+  if(D.fontes.lancados) info.push([{v:"Fonte (lançados)"},{v:`${D.fontes.lancados} (Sienge, Relatório de Contas a Pagar)`}]);
   const s2=planilha(info,[30,90],null);
   const estilos=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="#,##0.00"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF04452F"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
   const arquivos=[

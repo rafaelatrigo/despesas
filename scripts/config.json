@@ -417,5 +417,10 @@
     }
   ],
   "mes_inicio_filtro": "2026-10",
-  "previsto_fonte": "dfc"
+  "previsto_fonte": "dfc",
+  "lancados": {
+    "pasta": "C:\\Users\\Carozzo\\OneDrive - Carozzo\\Financeiro e Contábil Carozo - General\\CONTROLADORIA\\DESPESAS\\LANCADOS",
+    "padrao": "TITULOS LANCADOS *.xlsx",
+    "obs": "Foto diária dos títulos em aberto no Sienge (Relatório de Contas a Pagar), gerada por scripts/lancados.py pela tarefa agendada das 17h. Para voltar ao modelo anterior, apague este bloco."
+  }
 }

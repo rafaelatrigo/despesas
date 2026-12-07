@@ -86,6 +86,8 @@ def assinatura_pastas(c):
     fontes = [(c["pasta_budget"], c["padrao_budget"]), (c["pasta_fluxo"], c["padrao_fluxo"])]
     ps = c.get("previsto_sistema") or {}
     if ps.get("meses"): fontes.append((ps["pasta"], ps["padrao"]))
+    cl = c.get("lancados") or {}
+    if cl.get("pasta"): fontes.append((cl["pasta"], cl.get("padrao", "TITULOS LANCADOS *.xlsx")))   # títulos lançados (rotina das 17h)
     for pasta, padrao in fontes:
         f = mais_recente(pasta, padrao)
         out.append((f.name, f.stat().st_mtime) if f else None)
