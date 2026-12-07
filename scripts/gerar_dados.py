@@ -410,6 +410,7 @@ if f_lanc:
     wl = abrir_planilha(f_lanc)
     itl = wl["Lancados"].iter_rows(values_only=True); jl = {txt(h): i for i, h in enumerate(next(itl))}
     for r in itl:
+        if "ENTRA NO PAINEL" in jl and txt(r[jl["ENTRA NO PAINEL"]]) != "S": continue   # regra do lancados.py (ex.: só documentos PRV)
         e0, tit, parc = txt(r[jl["EMPRESA"]]), re.sub(r"\.0$", "", txt(r[jl["TITULO"]])), re.sub(r"\.0$", "", txt(r[jl["PARCELA"]]))
         if (e0, tit, parc) in chaves_budget: continue
         e = realoc.get((e0, tit), e0) if realoc else e0

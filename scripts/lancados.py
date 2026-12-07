@@ -170,7 +170,8 @@ wb2 = openpyxl.Workbook(); w2 = wb2.active; w2.title = "Historico"; aba(w2, COLS
 tmp = hist + ".tmp.xlsx"; wb2.save(tmp); os.replace(tmp, hist)
 
 for p, suf in ((a.csv, "todos"), (a.csv_aut, "autorizados")):
-    if p and os.path.exists(p): shutil.copyfile(p, os.path.join(pasta_out, "csv", f"contas_a_pagar_{hoje:%Y-%m-%d}_{suf}.csv"))
+    dst = os.path.join(pasta_out, "csv", f"contas_a_pagar_{hoje:%Y-%m-%d}_{suf}.csv")
+    if p and os.path.exists(p) and os.path.abspath(p) != os.path.abspath(dst): shutil.copyfile(p, dst)
 
 iE, iR, iV, iG = COLS.index("ENTRA NO PAINEL"), COLS.index("NO REALIZADO"), COLS.index("VALOR"), COLS.index("GRUPO FECHAMENTO")
 entra = [l for l in linhas if l[iE] == "S"]
