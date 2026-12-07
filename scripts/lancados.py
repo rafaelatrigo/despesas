@@ -16,7 +16,8 @@ Regras (colunas visíveis na planilha):
   - GRUPO FECHAMENTO / DRE / TIPO FINANCEIRO: de-para pela CODIGO_PLANO FINANCEIRO da aba Realizado da
     BASE TEMPLATE mais recente (classificação mais usada para aquela conta). Sem histórico -> "SEM CLASSIFICAÇÃO".
   - NO REALIZADO: "S" se a mesma empresa + título + parcela já está na aba Realizado da BASE TEMPLATE.
-  - ENTRA NO PAINEL: "S" quando NO REALIZADO = "N" (o painel mostra só o que ainda não subiu no Realizado).
+  - TIPO DOCUMENTO: sigla do documento do título (PRV, NFS, BLT, PCT...).
+  - ENTRA NO PAINEL: "S" quando TIPO DOCUMENTO está em --tipos-doc (padrão: PRV = documentos de previsão) e NO REALIZADO = "N".
 
 Uso: python lancados.py --csv <todos.csv> [--csv-aut <autorizados.csv>] --despesas <pasta DESPESAS> [--data AAAA-MM-DD]
 """
@@ -31,8 +32,10 @@ ap.add_argument("--csv-aut")
 ap.add_argument("--despesas", required=True)
 ap.add_argument("--data")
 ap.add_argument("--padrao-budget", default="BASE TEMPLATE BUDGET*.xlsx")
+ap.add_argument("--tipos-doc", default="PRV", help="tipos de documento que entram no painel, separados por vírgula (ex.: PRV)")
 a = ap.parse_args()
 hoje = datetime.date.fromisoformat(a.data) if a.data else datetime.date.today()
+TIPOS = {t.strip().upper() for t in a.tipos_doc.split(",") if t.strip()}
 pasta_out = os.path.join(a.despesas, "LANCADOS"); os.makedirs(os.path.join(pasta_out, "csv"), exist_ok=True)
 
 def ler_texto(p):
@@ -104,7 +107,7 @@ wb.close()
 depara = {cod: c.most_common(1)[0][0] for cod, c in cont.items()}
 
 # ---------- linhas (uma por apropriação) ----------
-COLS = ["DATA EXTRACAO", "EMPRESA", "CREDOR", "DOCUMENTO", "TITULO", "PARCELA", "VENCIMENTO", "VALOR TITULO",
+COLS = ["DATA EXTRACAO", "EMPRESA", "CREDOR", "DOCUMENTO", "TIPO DOCUMENTO", "TITULO", "PARCELA", "VENCIMENTO", "VALOR TITULO",
         "CENTRO DE CUSTO", "CODIGO CONTA", "CONTA DO PLANO FINANCEIRO", "% APROPRIACAO", "VALOR",
         "GRUPO FECHAMENTO", "DRE", "TIPO FINANCEIRO", "AUTORIZADO", "NO REALIZADO", "CONCILIADO NO REALIZADO",
         "ENTRA NO PAINEL", "OBSERVACAO"]
@@ -112,14 +115,15 @@ linhas = []
 for x in titulos:
     k = (x["empresa"], x["titulo"], x["parcela"])
     no_real = "S" if k in chaves else "N"
+    tdoc = re.split(r"[.\s]", x["documento"].strip())[0].upper() if x["documento"] else ""
     aps = x["aprop"] or [("", "", 100.0)]
     for cc, conta, pct in aps:
         cod = re.sub(r"\D", "", conta.split(" - ")[0]) if conta else ""
         g, dre, tipo = depara.get(cod, ("SEM CLASSIFICAÇÃO", "", ""))
-        linhas.append([hoje, x["empresa"], x["credor"], x["documento"], x["titulo"], x["parcela"], x["vencimento"],
+        linhas.append([hoje, x["empresa"], x["credor"], x["documento"], tdoc, x["titulo"], x["parcela"], x["vencimento"],
                        x["total"], cc, cod, conta.split(" - ", 1)[1] if " - " in conta else conta, pct / 100,
                        round(x["total"] * pct / 100, 2), g, dre, tipo, ("S" if k in aut else "N") if a.csv_aut else "",
-                       no_real, chaves.get(k, ""), "N" if no_real == "S" else "S", x["obs"]])
+                       no_real, chaves.get(k, ""), "S" if (no_real == "N" and tdoc in TIPOS) else "N", x["obs"]])
 
 # ---------- planilhas ----------
 VERDE = PatternFill("solid", fgColor="04452F"); BR = Font(bold=True, color="FFFFFF")
@@ -145,7 +149,8 @@ for linha in [["Regras desta planilha"],
               ["Origem", f"Sienge > Relatório de Contas a Pagar (CSV), extraído em {hoje:%d/%m/%Y}: {os.path.basename(a.csv)}"],
               ["Classificação", f"Coluna CODIGO CONTA procurada na aba De-para, montada da aba Realizado de {os.path.basename(f_bud)} (classificação mais usada para a conta)"],
               ["NO REALIZADO", "S quando empresa + título + parcela já existem na aba Realizado da BASE TEMPLATE"],
-              ["ENTRA NO PAINEL", "S quando NO REALIZADO = N"],
+              ["TIPO DOCUMENTO", "Sigla do documento do título no Sienge (PRV = documento de previsão, NFS, BLT, PCT...)"],
+              ["ENTRA NO PAINEL", f"S quando TIPO DOCUMENTO = {', '.join(sorted(TIPOS))} e NO REALIZADO = N"],
               ["AUTORIZADO", "S quando o título aparece no mesmo relatório com Autorização = Somente autorizadas"],
               ["VALOR", "VALOR TITULO x % APROPRIACAO (títulos rateados viram uma linha por apropriação)"]]:
     rg.append(linha)
@@ -167,9 +172,10 @@ tmp = hist + ".tmp.xlsx"; wb2.save(tmp); os.replace(tmp, hist)
 for p, suf in ((a.csv, "todos"), (a.csv_aut, "autorizados")):
     if p and os.path.exists(p): shutil.copyfile(p, os.path.join(pasta_out, "csv", f"contas_a_pagar_{hoje:%Y-%m-%d}_{suf}.csv"))
 
-entra = [l for l in linhas if l[19] == "S"]
-print(f"Títulos lidos: {len(titulos)} ({len(linhas)} linhas de apropriação) | já no Realizado: {sum(1 for l in linhas if l[17]=='S')} linhas"
-      f" | entram no painel: {len(entra)} linhas, R$ {sum(l[12] for l in entra):,.2f}"
-      f" | sem classificação: {sum(1 for l in linhas if l[13]=='SEM CLASSIFICAÇÃO')}"
+iE, iR, iV, iG = COLS.index("ENTRA NO PAINEL"), COLS.index("NO REALIZADO"), COLS.index("VALOR"), COLS.index("GRUPO FECHAMENTO")
+entra = [l for l in linhas if l[iE] == "S"]
+print(f"Títulos lidos: {len(titulos)} ({len(linhas)} linhas de apropriação) | já no Realizado: {sum(1 for l in linhas if l[iR]=='S')} linhas"
+      f" | tipos {', '.join(sorted(TIPOS))} que entram no painel: {len(entra)} linhas, R$ {sum(l[iV] for l in entra):,.2f}"
+      f" | sem classificação (entre os que entram): {sum(1 for l in entra if l[iG]=='SEM CLASSIFICAÇÃO')}"
       f" | autorizados: {len(aut)}")
 print(f"OK: {foto}\n    {hist}")
