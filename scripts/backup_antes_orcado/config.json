@@ -1,0 +1,426 @@
+{
+  "pasta_fluxo": "C:\\Users\\Carozzo\\OneDrive - Carozzo\\Financeiro e Contábil Carozo - General\\CONTROLADORIA\\FLUXO DE CAIXA CONSOLIDADO",
+  "padrao_fluxo": "*fluxo*caixa*.xlsx",
+  "aba_fluxo": "Base",
+  "pasta_budget": "C:\\Users\\Carozzo\\OneDrive - Carozzo\\Financeiro e Contábil Carozo - General\\CONTROLADORIA\\DESPESAS",
+  "padrao_budget": "BASE TEMPLATE BUDGET*.xlsx",
+  "aba_budget": "Realizado",
+  "grupos": [
+    {
+      "grupo_fechamento": "1. TERRENO",
+      "nome": "Terreno"
+    },
+    {
+      "grupo_fechamento": "2. CUSTO DE OBRA",
+      "nome": "Custo de obra"
+    },
+    {
+      "grupo_fechamento": "3. TX ADMINISTRAÇÃO OBRA",
+      "nome": "Taxa de adm. de obra"
+    },
+    {
+      "grupo_fechamento": "4. DESPESAS LEGAIS",
+      "nome": "Despesas legais"
+    },
+    {
+      "grupo_fechamento": "5. PROJETOS",
+      "nome": "Projetos"
+    },
+    {
+      "grupo_fechamento": "6. IPTU E TAXAS TERRENO",
+      "nome": "IPTU e taxas do terreno"
+    },
+    {
+      "grupo_fechamento": "8. MARKETING (PRODUTO)",
+      "nome": "Marketing/Comercial"
+    },
+    {
+      "grupo_fechamento": "8.1. STAND DE VENDAS",
+      "nome": "Stand de vendas"
+    },
+    {
+      "grupo_fechamento": "8.2 COMERCIAL",
+      "nome": "Marketing/Comercial"
+    }
+  ],
+  "empreendimentos": [
+    {
+      "nome": "Carozzo Wellness",
+      "empresa_fluxo": "CAROZZO WELLNESS",
+      "empresa_sienge": "CAROZZO WELLNESS JARDIM ARMAÇÃO LTDA",
+      "aba_dfc": "DFC CAROZZO WELLNESS"
+    },
+    {
+      "nome": "Terrazza Balena",
+      "empresa_fluxo": "TERRAZZA BALENA SPE LTDA",
+      "empresa_sienge": "TERRAZZA BALENA SPE LTDA",
+      "aba_dfc": "DFC BALENA"
+    },
+    {
+      "nome": "Ícone Connected (Feira)",
+      "empresa_fluxo": "TERRAZZA FEIRA SPE LTDA",
+      "empresa_sienge": "TERRAZZA FEIRA SPE LTDA",
+      "aba_dfc": "DFC ICONE"
+    }
+  ],
+  "anos": {
+    "de": 2020,
+    "ate": 2030
+  },
+  "dre": [
+    {
+      "id": "receita",
+      "nome": "Receita Bruta",
+      "tipo": "Operacional",
+      "grupos": [
+        "1. OPERACIONAIS",
+        "5. OUTRAS RECEITAS"
+      ]
+    },
+    {
+      "id": "impostos",
+      "nome": "(-) Impostos",
+      "tipo": "Operacional",
+      "grupos": [
+        "9. DESPESAS TRIBUTÁRIAS"
+      ]
+    },
+    {
+      "id": "receita_liq",
+      "nome": "Receita Líquida",
+      "soma": [
+        "receita",
+        "impostos"
+      ]
+    },
+    {
+      "id": "terreno",
+      "nome": "1. Terreno",
+      "tipo": "Operacional",
+      "grupos": [
+        "1. TERRENO"
+      ],
+      "pai": "cuv"
+    },
+    {
+      "id": "obra",
+      "nome": "2. Custo de obra",
+      "tipo": "Operacional",
+      "grupos": [
+        "2. CUSTO DE OBRA"
+      ],
+      "pai": "cuv"
+    },
+    {
+      "id": "txadm",
+      "nome": "3. Tx administração obra",
+      "tipo": "Operacional",
+      "grupos": [
+        "3. TX ADMINISTRAÇÃO OBRA"
+      ],
+      "pai": "cuv"
+    },
+    {
+      "id": "legais",
+      "nome": "4. Despesas legais",
+      "tipo": "Operacional",
+      "grupos": [
+        "4. DESPESAS LEGAIS"
+      ],
+      "pai": "cuv"
+    },
+    {
+      "id": "projetos",
+      "nome": "5. Projetos",
+      "tipo": "Operacional",
+      "grupos": [
+        "5. PROJETOS"
+      ],
+      "pai": "cuv"
+    },
+    {
+      "id": "iptu",
+      "nome": "6. IPTU e taxas terreno",
+      "tipo": "Operacional",
+      "grupos": [
+        "6. IPTU E TAXAS TERRENO"
+      ],
+      "pai": "cuv"
+    },
+    {
+      "id": "cuv",
+      "nome": "(-) CUV",
+      "soma": [
+        "terreno",
+        "obra",
+        "txadm",
+        "legais",
+        "projetos",
+        "iptu"
+      ],
+      "antes": "terreno"
+    },
+    {
+      "id": "lucro_bruto",
+      "nome": "Lucro Bruto",
+      "soma": [
+        "receita_liq",
+        "cuv"
+      ]
+    },
+    {
+      "id": "txinc",
+      "nome": "7. Taxa de incorporação",
+      "tipo": "Operacional",
+      "grupos": [
+        "7. TAXA DE INCORPORAÇÃO"
+      ],
+      "pai": "despop"
+    },
+    {
+      "id": "mkt",
+      "nome": "8. Marketing/Comercial",
+      "tipo": "Operacional",
+      "grupos": [
+        "8. MARKETING (PRODUTO)",
+        "8.2 COMERCIAL"
+      ],
+      "pai": "despop"
+    },
+    {
+      "id": "stand",
+      "nome": "8.1. Stand de vendas",
+      "tipo": "Operacional",
+      "grupos": [
+        "8.1. STAND DE VENDAS"
+      ],
+      "pai": "despop"
+    },
+    {
+      "id": "adv",
+      "nome": "10. Adv e contador",
+      "tipo": "Operacional",
+      "grupos": [
+        "10. ADV E CONTADOR"
+      ],
+      "pai": "despop"
+    },
+    {
+      "id": "consult",
+      "nome": "11. Consultorias",
+      "tipo": "Operacional",
+      "grupos": [
+        "11. CONSULTORIAS"
+      ],
+      "pai": "despop"
+    },
+    {
+      "id": "outras",
+      "nome": "12. Outras despesas operacionais",
+      "tipo": "Operacional",
+      "grupos": [
+        "12. OUTRAS DESPESAS OPERACIONAIS"
+      ],
+      "pai": "despop"
+    },
+    {
+      "id": "csc",
+      "nome": "13. CSC",
+      "tipo": "Operacional",
+      "grupos": [
+        "13. CSC"
+      ],
+      "pai": "despop"
+    },
+    {
+      "id": "despop",
+      "nome": "(-) Despesas Operacionais",
+      "soma": [
+        "txinc",
+        "mkt",
+        "stand",
+        "adv",
+        "consult",
+        "outras",
+        "csc"
+      ],
+      "antes": "txinc"
+    },
+    {
+      "id": "ebitda",
+      "nome": "EBITDA",
+      "soma": [
+        "lucro_bruto",
+        "despop"
+      ]
+    },
+    {
+      "id": "incc",
+      "nome": "INCC",
+      "tipo": "Operacional",
+      "grupos": []
+    },
+    {
+      "id": "financ",
+      "nome": "Ativ. Financiamento",
+      "tipo": "Financiamento",
+      "grupos": "*"
+    },
+    {
+      "id": "lucro_liq",
+      "nome": "Lucro Líquido",
+      "soma": [
+        "ebitda",
+        "incc",
+        "financ"
+      ]
+    }
+  ],
+  "servico_local": {
+    "porta": 8732,
+    "origens": [
+      "https://rafaelatrigo.github.io"
+    ],
+    "intervalo_segundos": 60,
+    "estabilizar_segundos": 60
+  },
+  "grupos_completo": [
+    {
+      "grupo_fechamento": "7. TAXA DE INCORPORAÇÃO",
+      "nome": "Taxa de incorporação"
+    },
+    {
+      "grupo_fechamento": "9. DESPESAS TRIBUTÁRIAS",
+      "nome": "Despesas tributárias"
+    },
+    {
+      "grupo_fechamento": "10. ADV E CONTADOR",
+      "nome": "Advogado e contador"
+    },
+    {
+      "grupo_fechamento": "11. CONSULTORIAS",
+      "nome": "Consultorias"
+    },
+    {
+      "grupo_fechamento": "12. OUTRAS DESPESAS OPERACIONAIS",
+      "nome": "Outras despesas operacionais"
+    },
+    {
+      "grupo_fechamento": "13. CSC",
+      "nome": "CSC"
+    }
+  ],
+  "previsto_sistema": {
+    "pasta": "C:\\Users\\Carozzo\\OneDrive - Carozzo\\Financeiro e Contábil Carozo - General\\CONTROLADORIA\\DESPESAS",
+    "padrao": "*PREVISTO*.xl*",
+    "aba": "Base Fluxo",
+    "coluna_empresa": "Empresa",
+    "coluna_grupo": "Grupo Fechamento",
+    "meses": []
+  },
+  "titulos_liquidos": [
+    {
+      "empresa": "TERRAZZA BALENA SPE LTDA",
+      "titulo": "30376",
+      "obs": "Considerar só o líquido (R$ 70.845,80): pagamento de terreno menos o desconto do título"
+    },
+    {
+      "empresa": "TERRAZZA FEIRA SPE LTDA",
+      "titulo": "30705",
+      "obs": "Considerar só o líquido (R$ 36.637,74): pagamento de terreno menos o desconto do título"
+    },
+    {
+      "empresa": "TERRAZZA FEIRA SPE LTDA",
+      "titulo": "30704",
+      "obs": "Considerar só o líquido (R$ 54.956,60): pagamento de terreno menos o desconto do título"
+    }
+  ],
+  "empresas": {
+    "empresas": [
+      {
+        "nome": "Carozzo Desenvolvimento",
+        "empresa_fluxo": "CAROZZO DESENVOLVIMENTO IMOBILIARIO LTDA",
+        "empresa_sienge": "CAROZZO DESENVOLVIMENTO IMOBILIARIO LTDA",
+        "aba_dfc": "DFC CAROZZO"
+      },
+      {
+        "nome": "Altamente Rentável",
+        "empresa_fluxo": "ALTAMENTE RENTAVEL IMOBILIARIA DIGITAL LTDA",
+        "empresa_sienge": "ALTAMENTE RENTAVEL IMOBILIARIA DIGITAL LTDA",
+        "aba_dfc": "DFC AR"
+      }
+    ],
+    "salarios_pj": {
+      "nome": "Salários PJ",
+      "conta_contendo": "Salarios PJ"
+    },
+    "grupos": [
+      {
+        "grupo_fechamento": "MÃO DE OBRA PRÓPRIA E ENCARGOS",
+        "nome": "Mão de obra e encargos"
+      },
+      {
+        "grupo_fechamento": "11. CONSULTORIAS",
+        "nome": "Consultorias"
+      },
+      {
+        "grupo_fechamento": "12. OUTRAS DESPESAS OPERACIONAIS",
+        "nome": "Outras despesas operacionais"
+      },
+      {
+        "grupo_fechamento": "8. MARKETING (PRODUTO)",
+        "nome": "Marketing/Comercial"
+      },
+      {
+        "grupo_fechamento": "8.2 COMERCIAL",
+        "nome": "Marketing/Comercial"
+      },
+      {
+        "grupo_fechamento": "10. ADV E CONTADOR",
+        "nome": "Adv e contador"
+      },
+      {
+        "grupo_fechamento": "9. DESPESAS TRIBUTÁRIAS",
+        "nome": "Despesas tributárias"
+      }
+    ],
+    "demais": "Demais despesas",
+    "grupos_fora": [
+      "1. OPERACIONAIS",
+      "5. OUTRAS RECEITAS",
+      "13. CSC",
+      "CSC"
+    ],
+    "obs": "Só tipo Operacional. Salários PJ: toda conta que contém o texto de conta_contendo, em qualquer grupo. grupos_fora: receitas e rateio do CSC (não são despesa). O resto vai para Demais despesas."
+  },
+  "completo_ocultar": [
+    "Despesas tributárias"
+  ],
+  "titulos_realocados": [
+    {
+      "empresa": "CAROZZO DESENVOLVIMENTO IMOBILIARIO LTDA",
+      "titulo": "35200",
+      "para": "CAROZZO WELLNESS JARDIM ARMAÇÃO LTDA",
+      "obs": "Pago pela Carozzo DI, mas é despesa do Wellness"
+    },
+    {
+      "empresa": "CAROZZO DESENVOLVIMENTO IMOBILIARIO LTDA",
+      "titulo": "35201",
+      "para": "CAROZZO WELLNESS JARDIM ARMAÇÃO LTDA",
+      "obs": "Pago pela Carozzo DI, mas é despesa do Wellness"
+    },
+    {
+      "empresa": "CAROZZO DESENVOLVIMENTO IMOBILIARIO LTDA",
+      "titulo": "35300",
+      "para": "CAROZZO WELLNESS JARDIM ARMAÇÃO LTDA",
+      "obs": "Pago pela Carozzo DI, mas é despesa do Wellness"
+    }
+  ],
+  "mes_inicio_filtro": "2026-10",
+  "previsto_fonte": "dfc",
+  "lancados": {
+    "pasta": "C:\\Users\\Carozzo\\OneDrive - Carozzo\\Financeiro e Contábil Carozo - General\\CONTROLADORIA\\DESPESAS\\LANCADOS",
+    "padrao": "TITULOS LANCADOS *.xlsx",
+    "obs": "Foto diária dos títulos em aberto no Sienge (Relatório de Contas a Pagar), gerada por scripts/lancados.py pela tarefa agendada das 17h. Para voltar ao modelo anterior, apague este bloco."
+  }
+}

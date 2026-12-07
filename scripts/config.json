@@ -422,5 +422,16 @@
     "pasta": "C:\\Users\\Carozzo\\OneDrive - Carozzo\\Financeiro e Contábil Carozo - General\\CONTROLADORIA\\DESPESAS\\LANCADOS",
     "padrao": "TITULOS LANCADOS *.xlsx",
     "obs": "Foto diária dos títulos em aberto no Sienge (Relatório de Contas a Pagar), gerada por scripts/lancados.py pela tarefa agendada das 17h. Para voltar ao modelo anterior, apague este bloco."
+  },
+  "previsto_orcado": {
+    "aba": "Orçado",
+    "meses": [
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11"
+    ],
+    "obs": "TESTE: nesses meses o previsto vem da aba Orçado do fluxo (orçamento consolidado). Para voltar ao modelo anterior, deixe meses: [] (backup em scripts/backup_antes_orcado)."
   }
 }

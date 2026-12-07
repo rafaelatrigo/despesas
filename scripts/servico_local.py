@@ -53,6 +53,10 @@ def _publicar(origem, so_se_mudou):
     try:
         cmd = [sys.executable, str(AQUI / "gerar_dados.py"), *args_cfg] + (["--se-mudou"] if so_se_mudou else [])
         rc, saida = rodar(cmd)
+        if rc == 3:   # arquivo mais recente aberto no Excel: não publica nada e tenta de novo depois
+            nome = next((l.split("'")[1] for l in saida.splitlines() if l.startswith("ARQUIVO ABERTO") and "'" in l), "uma base")
+            estado["tentar_de_novo"] = time.time()
+            estado.update(resultado="aguardando", mensagem=f"{nome} está aberto no Excel. Feche o arquivo: tento de novo a cada 2 minutos."); return
         if rc != 0: raise RuntimeError("erro ao gerar os dados (veja atualizacao.log)")
         if "Nada a fazer" in saida:
             estado.update(resultado="sem_mudanca", mensagem="As bases não mudaram desde a última publicação."); return
@@ -113,6 +117,9 @@ def observar():
                 log(f"Mudança detectada: {[a[0] for a in atual if a]} - aguardando {espera}s sem novas alterações")
             elif mudou_em and time.time() - mudou_em >= espera:
                 if publicar("base salva", so_se_mudou=True): mudou_em = None
+            elif estado.get("tentar_de_novo") and time.time() - estado["tentar_de_novo"] >= 120 and not estado["executando"]:
+                estado["tentar_de_novo"] = None
+                publicar("nova tentativa (arquivo estava aberto)", so_se_mudou=True)
         except Exception as e:
             log(f"Observador: {e}")
 

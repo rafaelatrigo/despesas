@@ -63,9 +63,19 @@ def candidatos(pasta, padrao):
     if not c: sys.exit(f"Nenhum arquivo '{padrao}' em {pasta}")
     return sorted(c, key=lambda f: f.stat().st_mtime, reverse=True)
 
+ARQUIVO_ABERTO = 3   # código de saída: o arquivo mais recente está aberto/travado (Excel) -> o serviço tenta de novo depois
+def abrir_planilha(f):
+    """Abre a planilha; se o Windows negar a leitura (arquivo aberto no Excel), PARA - nunca usa um arquivo mais antigo no lugar."""
+    try: return openpyxl.load_workbook(f, read_only=True, data_only=True)
+    except PermissionError:
+        print(f"ARQUIVO ABERTO: '{f.name}' está aberto no Excel (ou sincronizando) e não pôde ser lido. "
+              f"Feche o arquivo; a publicação será tentada de novo sozinha. Nada foi publicado.")
+        sys.exit(ARQUIVO_ABERTO)
+
 def abrir_mais_recente(pasta, padrao, aba):
     for f in candidatos(pasta, padrao):
-        try: wb = openpyxl.load_workbook(f, read_only=True, data_only=True)
+        try: wb = abrir_planilha(f)
+        except SystemExit: raise
         except Exception as e:
             print(f"  (ignorado {f.name}: não abriu - {e})"); continue
         if aba in wb.sheetnames: return f, wb
@@ -223,6 +233,46 @@ if fonte_prev == "dfc":
             if m in mes_cols:
                 prev2[(en, c_grp, m)] -= v; prev2[(en, pj2["nome"], m)] += v
     print(f"  Previsto pelas abas DFC: {', '.join(abas_dfc)}")
+
+# ---------- PREVISTO = ORÇADO consolidado em alguns meses (config.json > "previsto_orcado") ----------
+# Nos meses listados em "meses", o previsto passa a vir da aba "aba" do mesmo fluxo (mesmo layout da aba Base:
+# Nome empresa / Tipo / GRUPO FECHAMENTO / Conta + colunas de mês). Os demais meses seguem como estão.
+# Para voltar ao modelo anterior: deixe "meses": [] (ou apague o bloco).
+PO = cfg.get("previsto_orcado") or {}
+meses_orc = set(PO.get("meses") or [])
+if meses_orc and PO.get("aba", "Orçado") not in wb.sheetnames:
+    print(f"  AVISO: aba '{PO.get('aba','Orçado')}' não existe em {f_fluxo.name} - {', '.join(sorted(meses_orc))} seguem pelas abas DFC")
+    meses_orc = set()
+if meses_orc:
+    ito = wb[PO.get("aba", "Orçado")].iter_rows(values_only=True); cabo = list(next(ito))
+    oix = {txt(h): i for i, h in enumerate(cabo) if isinstance(h, str)}
+    ocols = {m: i for i, h in enumerate(cabo) if (d := como_data(h)) and (m := f"{d:%Y-%m}") in meses_orc}
+    for dct in (prev_g, prev_d, prev2):
+        for k in [k for k in dct if k[2] in meses_orc]: del dct[k]
+    oC, oJ, oL, oK = oix["Nome empresa"], oix["Tipo"], oix["GRUPO FECHAMENTO"], oix.get("Conta")
+    vazias = 0; n_orc = 0
+    for r in ito:
+        e = txt(r[oC] if len(r) > oC else "")
+        if not e:
+            vazias += 1
+            if vazias > 500: break
+            continue
+        vazias = 0
+        tipo, g = txt(r[oJ]), gkey(r[oL])
+        vals = {m: num(r[i]) for m, i in ocols.items() if i < len(r) and num(r[i])}
+        if not vals: continue
+        if e in emp2_fluxo:
+            c2 = cat_empresa(g, r[oK] if oK is not None else "", tipo)
+            if c2:
+                for m, v in vals.items(): prev2[(emp2_fluxo[e], c2, m)] += -v
+            n_orc += 1; continue
+        if e not in emp_fluxo: continue
+        lid = linha_de(g, tipo)
+        for m, v in vals.items():
+            if g in grupos and tipo == "Operacional": prev_g[(emp_fluxo[e], grupos[g], m)] += -v
+            if lid: prev_d[(emp_fluxo[e], lid, m)] += v
+        n_orc += 1
+    print(f"  Previsto de {', '.join(sorted(meses_orc))} pela aba {PO.get('aba','Orçado')} ({n_orc} linhas)")
 wb.close()
 
 # ---------- PREVISTO DO SISTEMA (relatório de previstos) para os meses definidos em config ----------
@@ -357,7 +407,7 @@ if CLz.get("pasta"):
     except SystemExit: f_lanc = None
 n_lz = 0
 if f_lanc:
-    wl = openpyxl.load_workbook(f_lanc, read_only=True, data_only=True)
+    wl = abrir_planilha(f_lanc)
     itl = wl["Lancados"].iter_rows(values_only=True); jl = {txt(h): i for i, h in enumerate(next(itl))}
     for r in itl:
         e0, tit, parc = txt(r[jl["EMPRESA"]]), re.sub(r"\.0$", "", txt(r[jl["TITULO"]])), re.sub(r"\.0$", "", txt(r[jl["PARCELA"]]))
@@ -394,7 +444,7 @@ base = {"gerado_em": datetime.datetime.now().isoformat(timespec="minutes"),
         "data_atualizacao": hoje.isoformat(), "corte": corte.isoformat(), "mes_atual": mes_corte,
         "mes_inicio_filtro": cfg.get("mes_inicio_filtro"),
         "anos_filtro": [str(a) for a in sorted(anos)],          # anos do filtro Período (config.json > "anos")   # filtro "Mês" do painel começa aqui (config.json)
-        "fontes": {"previsto": f_fluxo.name, "previsto_abas": abas_dfc, "realizado": f_budget.name, "lancados": f_lanc.name if f_lanc else None,
+        "fontes": {"previsto": f_fluxo.name, "previsto_abas": abas_dfc, "previsto_orcado": sorted(meses_orc), "previsto_orcado_aba": PO.get("aba", "Orçado"), "realizado": f_budget.name, "lancados": f_lanc.name if f_lanc else None,
                    "previsto_sistema": f_prev.name if f_prev else None, "meses_sistema": meses_sist},
         "empreendimentos": list(emp_fluxo.values()), "grupos": nomes_todos,
         "serie": serie, "lancamentos": sorted(lanc, key=lambda x: x["data"], reverse=True)}
