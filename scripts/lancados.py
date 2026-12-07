@@ -17,7 +17,7 @@ Regras (colunas visíveis na planilha):
     BASE TEMPLATE mais recente (classificação mais usada para aquela conta). Sem histórico -> "SEM CLASSIFICAÇÃO".
   - NO REALIZADO: "S" se a mesma empresa + título + parcela já está na aba Realizado da BASE TEMPLATE.
   - TIPO DOCUMENTO: sigla do documento do título (PRV, NFS, BLT, PCT...).
-  - ENTRA NO PAINEL: "S" quando TIPO DOCUMENTO está em --tipos-doc (padrão: PRV = documentos de previsão) e NO REALIZADO = "N".
+  - ENTRA NO PAINEL: "S" quando NO REALIZADO = "N" (todos os tipos de documento, inclusive PRV e PCT; --excluir-doc tira algum tipo).
 
 Uso: python lancados.py --csv <todos.csv> [--csv-aut <autorizados.csv>] --despesas <pasta DESPESAS> [--data AAAA-MM-DD]
 """
@@ -32,10 +32,13 @@ ap.add_argument("--csv-aut")
 ap.add_argument("--despesas", required=True)
 ap.add_argument("--data")
 ap.add_argument("--padrao-budget", default="BASE TEMPLATE BUDGET*.xlsx")
-ap.add_argument("--tipos-doc", default="PRV", help="tipos de documento que entram no painel, separados por vírgula (ex.: PRV)")
+ap.add_argument("--excluir-doc", default="", help="tipos de documento que NAO entram no painel, separados por virgula (padrao: nenhum)")
+ap.add_argument("--tipos-doc", default="*", help="tipos de documento que entram no painel, separados por vírgula; * = todos (padrão)")
 a = ap.parse_args()
 hoje = datetime.date.fromisoformat(a.data) if a.data else datetime.date.today()
 TIPOS = {t.strip().upper() for t in a.tipos_doc.split(",") if t.strip()}
+TODOS = "*" in TIPOS
+EXCLUIR = {t.strip().upper() for t in a.excluir_doc.split(",") if t.strip()}
 pasta_out = os.path.join(a.despesas, "LANCADOS"); os.makedirs(os.path.join(pasta_out, "csv"), exist_ok=True)
 
 def ler_texto(p):
@@ -123,7 +126,7 @@ for x in titulos:
         linhas.append([hoje, x["empresa"], x["credor"], x["documento"], tdoc, x["titulo"], x["parcela"], x["vencimento"],
                        x["total"], cc, cod, conta.split(" - ", 1)[1] if " - " in conta else conta, pct / 100,
                        round(x["total"] * pct / 100, 2), g, dre, tipo, ("S" if k in aut else "N") if a.csv_aut else "",
-                       no_real, chaves.get(k, ""), "S" if (no_real == "N" and tdoc in TIPOS) else "N", x["obs"]])
+                       no_real, chaves.get(k, ""), "S" if (no_real == "N" and (TODOS or tdoc in TIPOS) and tdoc not in EXCLUIR) else "N", x["obs"]])
 
 # ---------- planilhas ----------
 VERDE = PatternFill("solid", fgColor="04452F"); BR = Font(bold=True, color="FFFFFF")
@@ -150,7 +153,7 @@ for linha in [["Regras desta planilha"],
               ["Classificação", f"Coluna CODIGO CONTA procurada na aba De-para, montada da aba Realizado de {os.path.basename(f_bud)} (classificação mais usada para a conta)"],
               ["NO REALIZADO", "S quando empresa + título + parcela já existem na aba Realizado da BASE TEMPLATE"],
               ["TIPO DOCUMENTO", "Sigla do documento do título no Sienge (PRV = documento de previsão, NFS, BLT, PCT...)"],
-              ["ENTRA NO PAINEL", f"S quando TIPO DOCUMENTO = {', '.join(sorted(TIPOS))} e NO REALIZADO = N"],
+              ["ENTRA NO PAINEL", ("S quando NO REALIZADO = N e TIPO DOCUMENTO diferente de " + (", ".join(sorted(EXCLUIR)) or "-") + " (entram os demais tipos, inclusive PRV = documentos de previsão)" if TODOS else f"S quando TIPO DOCUMENTO = {', '.join(sorted(TIPOS))} e NO REALIZADO = N")],
               ["AUTORIZADO", "S quando o título aparece no mesmo relatório com Autorização = Somente autorizadas"],
               ["VALOR", "VALOR TITULO x % APROPRIACAO (títulos rateados viram uma linha por apropriação)"]]:
     rg.append(linha)
@@ -176,7 +179,7 @@ for p, suf in ((a.csv, "todos"), (a.csv_aut, "autorizados")):
 iE, iR, iV, iG = COLS.index("ENTRA NO PAINEL"), COLS.index("NO REALIZADO"), COLS.index("VALOR"), COLS.index("GRUPO FECHAMENTO")
 entra = [l for l in linhas if l[iE] == "S"]
 print(f"Títulos lidos: {len(titulos)} ({len(linhas)} linhas de apropriação) | já no Realizado: {sum(1 for l in linhas if l[iR]=='S')} linhas"
-      f" | tipos {', '.join(sorted(TIPOS))} que entram no painel: {len(entra)} linhas, R$ {sum(l[iV] for l in entra):,.2f}"
+      f" | entram no painel (PRV: {sum(1 for l in entra if l[4]=='PRV')}): {len(entra)} linhas, R$ {sum(l[iV] for l in entra):,.2f}"
       f" | sem classificação (entre os que entram): {sum(1 for l in entra if l[iG]=='SEM CLASSIFICAÇÃO')}"
       f" | autorizados: {len(aut)}")
 print(f"OK: {foto}\n    {hist}")

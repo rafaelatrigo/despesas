@@ -336,6 +336,8 @@ cI, cL, cAG, cAJ, cAP, cAM = (col("DATA CAIXA"), col("NOME DA EMPRESA"), col("CO
                               col("GRUPO FECHAMENTO"), col("TIPO FINANCEIRO"))
 cH, cR, cX, cO, cP = col("CONCILIADO"), col("NOME_CREDOR"), col("CONTA DO PLANO FINANCEIRO"), col("TITULO"), col("PARCELA")
 cRed = ix.get("REDUTORA")
+cDoc = ix.get("DOCUMENTO")   # tipo do documento do título (NFS, NF, BLT, CT, PRV...)
+def tipo_doc(r): return txt(r[cDoc]).upper() if cDoc is not None and cDoc < len(r) else ""
 real_g, real_d = defaultdict(float), defaultdict(float)
 real2, lanc2 = defaultdict(float), []
 # Títulos que entram pelo valor líquido (pagamento menos o desconto do próprio título), definidos em config.json
@@ -355,7 +357,7 @@ def lancar(r, valor, sufixo_conta=""):
         if realizado: real2[(emp2_sienge[e], c2, f"{d:%Y-%m}")] += -valor
         lanc2.append({"data": d.isoformat(), "empreendimento": emp2_sienge[e], "grupo": c2, "credor": txt(r[cR]),
                       "conta": txt(r[cX]) + sufixo_conta, "titulo": f"{txt(r[cO])}/{txt(r[cP])}".strip("/"),
-                      "valor": round(-valor, 2), "situacao": situ})
+                      "doc": tipo_doc(r), "valor": round(-valor, 2), "situacao": situ})
         return
     g, tipo, m, en = gkey(r[cAP]), txt(r[cAM]), f"{d:%Y-%m}", emp_sienge[e]
     if realizado:
@@ -367,7 +369,7 @@ def lancar(r, valor, sufixo_conta=""):
     if g in grupos:   # todos os meses dos anos do config (o painel cruza tabela x gráfico)
         lanc.append({"data": d.isoformat(), "empreendimento": en, "grupo": grupos[g], "credor": txt(r[cR]),
                      "conta": txt(r[cX]) + sufixo_conta, "titulo": f"{txt(r[cO])}/{txt(r[cP])}".strip("/"),
-                     "valor": round(-valor, 2), "situacao": situ})
+                     "doc": tipo_doc(r), "valor": round(-valor, 2), "situacao": situ})
 chaves_budget = set()   # empresa + título + parcela que já estão na aba Realizado (qualquer situação)
 lanc = []; n_lidas = 0; maxc = max(cI, cL, cAG, cAJ, cAP, cAM, cH, cR, cX, cO, cP, cRed or 0)
 for r in rows:
@@ -419,6 +421,7 @@ if f_lanc:
         tipo, g, conta = txt(r[jl["TIPO FINANCEIRO"]]), gkey(r[jl["GRUPO FECHAMENTO"]]), txt(r[jl["CONTA DO PLANO FINANCEIRO"]])
         situ = "Lançado · autorizado" if txt(r[jl.get("AUTORIZADO", 0)]) == "S" and "AUTORIZADO" in jl else "Lançado"
         item = {"data": d.isoformat(), "credor": txt(r[jl["CREDOR"]]), "conta": conta, "titulo": f"{tit}/{parc}",
+                "doc": txt(r[jl["TIPO DOCUMENTO"]]).upper() if "TIPO DOCUMENTO" in jl else "",
                 "valor": round(num(r[jl["VALOR"]]), 2), "situacao": situ}
         if e in emp2_sienge:
             c2 = cat_empresa(g, conta, tipo)

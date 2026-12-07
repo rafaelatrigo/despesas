@@ -520,8 +520,8 @@ function renderDRE(){
 /* ---------- lançamentos ---------- */
 /* ---------- lançamentos com filtro de coluna estilo Excel (ligado ao gráfico e ao MENU) ---------- */
 let COLS=[{k:"data",n:"Data caixa / venc."},{k:"empreendimento",n:"Empreendimento",menu:"emps"},{k:"grupo",n:"Despesa",menu:"grps"},
-  {k:"credor",n:"Credor"},{k:"conta",n:"Conta"},{k:"titulo",n:"Título"},{k:"valor",n:"Valor",num:true},{k:"situacao",n:"Situação"}];
-const DETALHE=["credor","conta","titulo","situacao"];
+  {k:"credor",n:"Credor"},{k:"conta",n:"Conta"},{k:"titulo",n:"Título"},{k:"doc",n:"Doc."},{k:"valor",n:"Valor",num:true},{k:"situacao",n:"Situação"}];
+const DETALHE=["credor","conta","titulo","doc","situacao"];
 const XF={sel:{},min:null,max:null,meses:null,sort:{k:"data",dir:-1}};
 const MAX_LINHAS=800;
 const detalhe=()=>DETALHE.some(k=>XF.sel[k])||XF.min!=null||XF.max!=null;
@@ -561,9 +561,9 @@ function renderLanc(){
   LANC_ATUAL=L; $("exportar").disabled=!L.length;
   const mostra=L.slice(0,MAX_LINHAS);
   $("lanc").innerHTML=`<thead><tr>${COLS.map(c=>`<th class="${c.num?"":"l"}"><span class="thf">${c.n}${seta(c)}<button type="button" class="fbt ${ativoCol(c)?"on":""}" data-k="${c.k}" aria-label="Filtrar ${c.n}" title="Filtrar e ordenar">${ativoCol(c)?"▼•":"▼"}</button></span></th>`).join("")}</tr></thead><tbody>`+
-    (mostra.length?mostra.map(l=>`<tr><td class="l">${fmtD(l.data)}</td><td class="l">${esc(l.empreendimento)}</td><td class="l">${esc(l.grupo)}</td><td class="l">${esc(l.credor)}</td><td class="l">${esc(l.conta)}</td><td class="l">${esc(l.titulo)}</td><td>${fmtR(l.valor)}</td><td class="l"><span class="badge ${cls[l.situacao]||""}">${esc(l.situacao)}</span></td></tr>`).join("")
-     :`<tr><td colspan="8" class="l">Nenhum lançamento para o filtro.</td></tr>`)+
-    (L.length>MAX_LINHAS?`<tr><td colspan="8" class="l" style="color:var(--muted)">Mostrando ${MAX_LINHAS} de ${L.length.toLocaleString("pt-BR")} lançamentos. Filtre um mês (clique numa barra) ou uma coluna para ver os demais. Os totais do rodapé consideram todos.</td></tr>`:"")+`</tbody>`;
+    (mostra.length?mostra.map(l=>`<tr><td class="l">${fmtD(l.data)}</td><td class="l">${esc(l.empreendimento)}</td><td class="l">${esc(l.grupo)}</td><td class="l">${esc(l.credor)}</td><td class="l">${esc(l.conta)}</td><td class="l">${esc(l.titulo)}</td><td class="l">${esc(l.doc||"")}</td><td>${fmtR(l.valor)}</td><td class="l"><span class="badge ${cls[l.situacao]||""}">${esc(l.situacao)}</span></td></tr>`).join("")
+     :`<tr><td colspan="9" class="l">Nenhum lançamento para o filtro.</td></tr>`)+
+    (L.length>MAX_LINHAS?`<tr><td colspan="9" class="l" style="color:var(--muted)">Mostrando ${MAX_LINHAS} de ${L.length.toLocaleString("pt-BR")} lançamentos. Filtre um mês (clique numa barra) ou uma coluna para ver os demais. Os totais do rodapé consideram todos.</td></tr>`:"")+`</tbody>`;
   $("lanc").querySelectorAll(".fbt").forEach(bt=>bt.onclick=ev=>{ev.stopPropagation(); abrirFiltro(bt);});
   const real=L.filter(l=>l.situacao==="Conciliado").reduce((a,l)=>a+l.valor,0), prog=L.filter(l=>l.situacao==="Programado").reduce((a,l)=>a+l.valor,0), lanz=L.filter(l=>l.situacao.startsWith("Lançado")).reduce((a,l)=>a+l.valor,0);
   const mesesTxt=XF.meses?` · ${[...XF.meses].sort().map(mesNome).join(", ")}`:"";
@@ -599,10 +599,10 @@ function planilha(linhas,larguras,filtro){ /* linhas: [[{v,t:'s'|'n'|'d',s}]] */
 function exportarExcel(){
   const L=LANC_ATUAL; if(!L.length) return;
   const H=c=>({v:c,t:"s",s:3});
-  const cab=["Data caixa",UN(),"Despesa","Credor","Conta","Título","Valor (R$)","Situação"].map(H);
-  const dados=L.map(l=>[{v:l.data,t:"d",s:1},{v:l.empreendimento},{v:l.grupo},{v:l.credor},{v:l.conta},{v:l.titulo},{v:l.valor,t:"n",s:2},{v:l.situacao}]);
+  const cab=["Data caixa / venc.",UN(),"Despesa","Credor","Conta","Título","Tipo doc.","Valor (R$)","Situação"].map(H);
+  const dados=L.map(l=>[{v:l.data,t:"d",s:1},{v:l.empreendimento},{v:l.grupo},{v:l.credor},{v:l.conta},{v:l.titulo},{v:l.doc||""},{v:l.valor,t:"n",s:2},{v:l.situacao}]);
   const real=L.filter(l=>l.situacao==="Conciliado").reduce((a,l)=>a+l.valor,0), prog=L.filter(l=>l.situacao==="Programado").reduce((a,l)=>a+l.valor,0), lanz=L.filter(l=>l.situacao.startsWith("Lançado")).reduce((a,l)=>a+l.valor,0);
-  const s1=planilha([cab,...dados],[12,26,24,44,30,12,16,14],`A1:H${L.length+1}`);
+  const s1=planilha([cab,...dados],[14,26,24,44,30,12,10,16,14],`A1:I${L.length+1}`);
   const meses=XF.meses?[...XF.meses].sort().map(mesNome).join(", "):"Todos do período";
   const col=Object.entries(XF.sel||{}).filter(([k,v])=>v&&v.size).map(([k,v])=>`${(COLS.find(c=>c.k===k)||{n:k}).n}: ${[...v].join(", ")}`).join(" | ");
   const info=[["Acompanhamento de despesas · Grupo Carozzo",""],["Exportado em",new Date().toLocaleString("pt-BR")],
@@ -617,7 +617,7 @@ function exportarExcel(){
   const arquivos=[
     ["[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
     ["_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
-    ["xl/workbook.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Lançamentos" sheetId="1" r:id="rId1"/><sheet name="Filtros" sheetId="2" r:id="rId2"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'Lançamentos'!$A$1:$H$${L.length+1}</definedName></definedNames></workbook>`],
+    ["xl/workbook.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Lançamentos" sheetId="1" r:id="rId1"/><sheet name="Filtros" sheetId="2" r:id="rId2"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'Lançamentos'!$A$1:$I$${L.length+1}</definedName></definedNames></workbook>`],
     ["xl/_rels/workbook.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
     ["xl/styles.xml",estilos],["xl/worksheets/sheet1.xml",s1],["xl/worksheets/sheet2.xml",s2]];
   const blob=zipar(arquivos), a=document.createElement("a"), hoje=new Date();
