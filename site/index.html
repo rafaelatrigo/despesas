@@ -66,14 +66,14 @@ aside h3{margin:0 0 8px;font-size:11px;letter-spacing:.06em;text-transform:upper
 .fbtn.todos{font-weight:600}
 .sw{width:12px;height:12px;border-radius:3px;display:inline-block;flex:none;border:1px solid rgba(0,0,0,.12)}
 .perfil{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:var(--brand-2);color:var(--brand);font-weight:600;margin-bottom:12px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
-.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:9px 11px;min-width:0}
-.tile .k{font-size:11px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile .v{font-size:clamp(15px,1.35vw,19px);font-weight:650;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tiles{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-bottom:14px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:9px 10px;min-width:0;overflow:hidden}
+.tile .k{font-size:11px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tiles .tile[title]{cursor:help}
+.tile .v{font-size:clamp(14px,1.15vw,16px);font-weight:650;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tile .v small{font-size:11px;font-weight:500;color:var(--muted);margin-left:3px}
 .tile .s{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (max-width:1180px){.tiles{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}}
-@media (max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1180px){.tiles{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}}
+@media (max-width:560px){.tiles{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}}
 .alerta{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:1px 7px;font-weight:600}
 .alerta.warn{background:#fbf0d4;color:#7a5200}
 .alerta.crit{background:#f8dedb;color:#a1352d}
@@ -396,8 +396,8 @@ const mc=x=>{const[yy,mm]=x.split("-");return MESES[+mm-1]+"/"+yy.slice(2)};
      <div class="s">${pct==null?"sem previsto":(pct*100).toLocaleString("pt-BR",{maximumFractionDigits:0})+"% do previsto"}</div>
      <div class="meter" aria-hidden="true"><i style="width:${Math.min(100,(pct||0)*100)}%"></i></div></div>
    <div class="tile" title="Previsto − realizado no mês"><div class="k">${saldo<0?"Acima do previsto":"Saldo a realizar"}</div><div class="v ${saldo<0?"neg":""}">${V(Math.abs(saldo))}</div><div class="s">previsto − realizado</div></div>
-   <div class="tile" title="Títulos não conciliados (N) com data caixa no mês${progTot!==progMes?` · total com os outros meses: R$ ${fmtMil(progTot)} mil`:""}"><div class="k">Programado (não conciliado)</div><div class="v">${V(progMes)}</div><div class="s">${nProg} títulos no mês</div></div>
-   ${D.fontes&&D.fontes.lancados?`<div class="tile" title="Títulos lançados no Sienge e ainda não programados, com vencimento em ${mesNome(m)} (relatório de Contas a Pagar, foto de ${D.fontes.lancados.replace(/\D+/g," ").trim().split(" ").slice(-3).reverse().join("/")}) · fora do realizado"><div class="k">Lançado (em aprovação)</div><div class="v">${V(lzMes)}</div><div class="s">${lz.length} títulos${lzAut?` · ${fmtMil(lzAut)} mil autorizados`:""}</div></div>`:""}
+   <div class="tile" title="Títulos não conciliados (N) com data caixa no mês${progTot!==progMes?` · total com os outros meses: R$ ${fmtMil(progTot)} mil`:""}"><div class="k">Programado</div><div class="v">${V(progMes)}</div><div class="s">não conciliado · ${nProg} títulos</div></div>
+   ${D.fontes&&D.fontes.lancados?`<div class="tile" title="Títulos lançados no Sienge e ainda não programados, com vencimento em ${mesNome(m)} (relatório de Contas a Pagar, foto de ${D.fontes.lancados.replace(/\D+/g," ").trim().split(" ").slice(-3).reverse().join("/")}) · fora do realizado"><div class="k">Lançado</div><div class="v">${V(lzMes)}</div><div class="s">em aprovação · ${lz.length} títulos${lzAut?` (${fmtMil(lzAut)} mil autoriz.)`:""}</div></div>`:""}
    <div class="tile" title="Soma do previsto no fluxo de caixa de todos os meses do período marcado no filtro (${per})"><div class="k">Previsto ${per}</div><div class="v">${V(prevAno)}</div><div class="s">fluxo de caixa · período inteiro</div></div>
    <div class="tile" title="Meses fechados + mês em andamento (até o corte) do período marcado no filtro (${per})"><div class="k">Realizado ${per}</div><div class="v">${V(ano)}</div><div class="s">${alertaAno(ano,prevAno)}</div></div>`;
 }
